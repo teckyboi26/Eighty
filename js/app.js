@@ -2661,16 +2661,24 @@ function boot() {
     if (state.themePref === 'auto') applyTheme();
   });
 
-  // PWA Install button in Settings
-  let deferredInstallPrompt = null;
+  // PWA Install button in Settings (picks up early beforeinstallprompt captured in <head>)
+  let deferredInstallPrompt = window.__eightyInstallPrompt || null;
   const isStandalone = () =>
     Boolean(
+      window.__eightyInstalled ||
       window.matchMedia?.('(display-mode: standalone)').matches ||
       window.navigator.standalone === true,
     );
   const isIOSDevice = () =>
     /iphone|ipad|ipod/i.test(window.navigator.userAgent || '') ||
     (window.navigator.platform === 'MacIntel' && (window.navigator.maxTouchPoints || 0) > 1);
+  const isEmbeddedFrame = () => {
+    try {
+      return window.self !== window.top;
+    } catch {
+      return true;
+    }
+  };
 
   function syncInstallUI() {
     const card = $('installAppCard');
@@ -2682,8 +2690,11 @@ function boot() {
     }
     card.classList.remove('hidden');
     if (desc) {
-      if (deferredInstallPrompt) {
-        desc.textContent = 'Ready to install — tap below to add Eighty directly to your home screen.';
+      if (deferredInstallPrompt || window.__eightyInstallPrompt) {
+        deferredInstallPrompt = deferredInstallPrompt || window.__eightyInstallPrompt;
+        desc.textContent = 'Ready for 1-tap install — tap below to add Eighty directly to your home screen.';
+      } else if (isEmbeddedFrame()) {
+        desc.textContent = 'Open Eighty directly in Chrome or Safari (outside preview frame) for 1-tap installation.';
       } else if (isIOSDevice()) {
         desc.textContent = 'Install on iPhone or iPad via Safari for a full-screen home screen app.';
       } else {
@@ -2694,18 +2705,28 @@ function boot() {
 
   function openInstallGuideModal() {
     const ios = isIOSDevice();
-    const title = ios ? 'Install Eighty on iPhone / iPad' : 'Install Eighty on your device';
-    const stepsHtml = ios
-      ? `<ol class="mt-3 space-y-2.5 text-sm text-secondary text-left leading-relaxed">
-           <li><strong class="text-ink">1.</strong> Open Eighty in <strong class="text-ink">Safari</strong> and tap the <strong class="text-ink">Share</strong> button at the bottom bar.</li>
-           <li><strong class="text-ink">2.</strong> Scroll down and tap <strong class="text-ink">Add to Home Screen</strong>.</li>
-           <li><strong class="text-ink">3.</strong> Tap <strong class="text-ink">Add</strong> in the top-right corner to launch Eighty full-screen.</li>
-         </ol>`
-      : `<ol class="mt-3 space-y-2.5 text-sm text-secondary text-left leading-relaxed">
-           <li><strong class="text-ink">1.</strong> Open your browser menu (three dots or address-bar install icon).</li>
-           <li><strong class="text-ink">2.</strong> Choose <strong class="text-ink">Install app</strong> or <strong class="text-ink">Add to Home screen</strong>.</li>
-           <li><strong class="text-ink">3.</strong> Confirm to pin Eighty for offline access and faster battery check-ins.</li>
-         </ol>`;
+    const inFrame = isEmbeddedFrame();
+    const title = inFrame
+      ? 'Open in browser to install'
+      : ios
+        ? 'Install Eighty on iPhone / iPad'
+        : 'Install Eighty on your device';
+    const stepsHtml = inFrame
+      ? `<p class="mt-2.5 text-sm text-secondary leading-relaxed">
+           Browsers block 1-tap PWA installs inside embedded preview windows. Open your live app URL directly in Chrome or Safari, then tap <strong class="text-ink">Install Eighty</strong>.
+         </p>
+         <button id="copyAppUrlBtn" type="button" class="btn-soft mt-4">Copy app link</button>`
+      : ios
+        ? `<ol class="mt-3 space-y-2.5 text-sm text-secondary text-left leading-relaxed">
+             <li><strong class="text-ink">1.</strong> Open Eighty in <strong class="text-ink">Safari</strong> and tap the <strong class="text-ink">Share</strong> button at the bottom bar.</li>
+             <li><strong class="text-ink">2.</strong> Scroll down and tap <strong class="text-ink">Add to Home Screen</strong>.</li>
+             <li><strong class="text-ink">3.</strong> Tap <strong class="text-ink">Add</strong> in the top-right corner to launch Eighty full-screen.</li>
+           </ol>`
+        : `<ol class="mt-3 space-y-2.5 text-sm text-secondary text-left leading-relaxed">
+             <li><strong class="text-ink">1.</strong> Open your browser menu (three dots or the install icon in the address bar).</li>
+             <li><strong class="text-ink">2.</strong> Choose <strong class="text-ink">Install app</strong> or <strong class="text-ink">Add to Home screen</strong>.</li>
+             <li><strong class="text-ink">3.</strong> Confirm to pin Eighty for offline access and faster battery check-ins.</li>
+           </ol>`;
     openModal(`
       <div class="p-6 text-center">
         <div class="w-12 h-12 rounded-2xl bg-mint mx-auto flex items-center justify-center border border-hairline">
@@ -2713,29 +2734,44 @@ function boot() {
         </div>
         <h3 class="text-lg font-bold text-ink mt-3">${title}</h3>
         ${stepsHtml}
-        <button id="closeInstallGuideBtn" type="button" class="btn-primary mt-5">Got it</button>
+        <button id="closeInstallGuideBtn" type="button" class="btn-primary mt-4">Got it</button>
       </div>
     `);
+    $('copyAppUrlBtn')?.addEventListener('click', () => {
+      navigator.clipboard?.writeText(window.location.origin + '/').catch(() => {});
+      showToast('Link copied — open it in Chrome or Safari');
+    });
     $('closeInstallGuideBtn')?.addEventListener('click', closeModal);
   }
+
+  window.addEventListener('eighty:installready', () => {
+    deferredInstallPrompt = window.__eightyInstallPrompt || deferredInstallPrompt;
+    syncInstallUI();
+  });
 
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
+    window.__eightyInstallPrompt = e;
     syncInstallUI();
   });
 
-  window.addEventListener('appinstalled', () => {
+  const handleInstalled = () => {
     deferredInstallPrompt = null;
+    window.__eightyInstallPrompt = null;
+    window.__eightyInstalled = true;
     const card = $('installAppCard');
     if (card) card.classList.add('hidden');
     showToast('Eighty installed on your device');
-  });
+  };
+  window.addEventListener('appinstalled', handleInstalled);
+  window.addEventListener('eighty:installed', handleInstalled);
 
   $('installAppBtn')?.addEventListener('click', async () => {
-    if (deferredInstallPrompt) {
-      const promptEvent = deferredInstallPrompt;
+    const promptEvent = deferredInstallPrompt || window.__eightyInstallPrompt;
+    if (promptEvent) {
       deferredInstallPrompt = null;
+      window.__eightyInstallPrompt = null;
       try {
         await promptEvent.prompt();
         const choice = await promptEvent.userChoice;
@@ -2769,7 +2805,7 @@ function boot() {
       tourStep: state.tourStep,
       tariffTier: state.tariffTier,
       badgeCount: BADGES.length,
-      installReady: Boolean(deferredInstallPrompt),
+      installReady: Boolean(deferredInstallPrompt || window.__eightyInstallPrompt),
       isStandalone: isStandalone(),
     }),
     forceIdleSeconds: (sec) => {
@@ -2777,9 +2813,12 @@ function boot() {
     },
   };
 
-  // Register Service Worker
+  // Register Service Worker and check for updates immediately
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    navigator.serviceWorker
+      .register('/sw.js')
+      .then((reg) => reg.update().catch(() => {}))
+      .catch(() => {});
   }
 
   // Start animation loop

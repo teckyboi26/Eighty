@@ -9,6 +9,18 @@
         var d = t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
         if (d) document.documentElement.classList.add('dark');
       } catch (e) {}
+      window.__eightyInstallPrompt = null;
+      window.__eightyInstalled = false;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__eightyInstallPrompt = e;
+        window.dispatchEvent(new Event('eighty:installready'));
+      });
+      window.addEventListener('appinstalled', function () {
+        window.__eightyInstallPrompt = null;
+        window.__eightyInstalled = true;
+        window.dispatchEvent(new Event('eighty:installed'));
+      });
     })();
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -30,7 +42,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Pixelify+Sans:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="/styles/eighty.css" />
+  <link rel="stylesheet" href="/styles/eighty.css?v=10" />
 </head>
 <body>
   <!-- First-run calm local profile / guest screen -->
@@ -53,21 +65,21 @@
     </div>
   </div>
 
-  <!-- Main App Shell (padded at bottom on ALL viewports for always-sticky mobile nav) -->
-  <div class="max-w-5xl mx-auto px-4 sm:px-6 pt-2 pb-28">
+  <!-- Main App Shell (safe-area aware, fits any phone/tablet/desktop viewport cleanly) -->
+  <div class="app-shell max-w-5xl mx-auto">
     <!-- Top Compact Header (Brand emblem left · 3D Rotating Coin '?' + Balance right) -->
-    <header id="mainHeader" class="e-header mb-4">
-      <button type="button" data-nav="sanctuary" class="flex items-center gap-2.5 text-left group">
-        <span class="w-11 h-11 rounded-2xl bg-mint border border-hairline flex items-center justify-center overflow-hidden flex-shrink-0 shadow-sm">
-          <canvas id="brandLogoCanvas" width="48" height="48" class="pixel w-9 h-9"></canvas>
+    <header id="mainHeader" class="e-header mb-3 sm:mb-4">
+      <button type="button" data-nav="sanctuary" class="flex items-center gap-2 sm:gap-2.5 text-left group min-w-0 flex-1">
+        <span class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-mint border border-hairline flex items-center justify-center overflow-hidden flex-shrink-0 shadow-sm">
+          <canvas id="brandLogoCanvas" width="48" height="48" class="pixel w-8 h-8 sm:w-9 sm:h-9"></canvas>
         </span>
-        <span>
-          <span class="block font-display text-xl font-extrabold leading-none text-ink tracking-tight">Eighty</span>
-          <span class="block text-[11px] font-semibold text-muted mt-0.5 whitespace-nowrap" data-i18n="Your 80% battery buddy">Your 80% battery buddy</span>
+        <span class="min-w-0">
+          <span class="block font-display text-lg sm:text-xl font-extrabold leading-none text-ink tracking-tight truncate">Eighty</span>
+          <span class="block text-[10.5px] sm:text-[11px] font-semibold text-muted mt-0.5 truncate" data-i18n="Your 80% battery buddy">Your 80% battery buddy</span>
         </span>
       </button>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
         <button
           id="helpBtn"
           type="button"
@@ -89,17 +101,17 @@
         <button
           id="hdrRewardsBtn"
           type="button"
-          class="h-11 px-3 rounded-xl bg-surface border border-hairline flex items-center gap-2.5 hover:border-[var(--pine)] transition"
+          class="h-10 sm:h-11 px-2 sm:px-3 rounded-xl bg-surface border border-hairline flex items-center gap-1.5 sm:gap-2.5 hover:border-[var(--pine)] transition flex-shrink-0"
           aria-label="Open Rewards balance"
         >
-          <span class="flex items-center gap-1.5">
-            <canvas data-px="leaf" width="32" height="32" class="pixel w-4 h-4"></canvas>
-            <span id="hdrLeaves" class="num text-sm font-bold text-ink">300</span>
+          <span class="flex items-center gap-1 sm:gap-1.5">
+            <canvas data-px="leaf" width="32" height="32" class="pixel w-3.5 h-3.5 sm:w-4 sm:h-4"></canvas>
+            <span id="hdrLeaves" class="num text-xs sm:text-sm font-bold text-ink">300</span>
           </span>
-          <span class="w-px h-4 bg-[var(--border)]"></span>
+          <span class="w-px h-3.5 sm:h-4 bg-[var(--border)]"></span>
           <span class="flex items-center gap-1">
-            <canvas data-px="flame" width="32" height="32" class="pixel w-4 h-4"></canvas>
-            <span id="hdrStreak" class="num text-sm font-bold text-persimmon">0</span>
+            <canvas data-px="flame" width="32" height="32" class="pixel w-3.5 h-3.5 sm:w-4 sm:h-4"></canvas>
+            <span id="hdrStreak" class="num text-xs sm:text-sm font-bold text-persimmon">0</span>
           </span>
         </button>
       </div>
@@ -108,11 +120,11 @@
     <!-- ============================================================
          PAGE 1: SANCTUARY (HOME)
          ============================================================ -->
-    <main id="page-sanctuary" class="space-y-5">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+    <main id="page-sanctuary" class="space-y-4 sm:space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
         <!-- Left: Atmospheric Pet Sanctuary Stage -->
         <section class="lg:col-span-7 e-card overflow-hidden flex flex-col">
-          <div class="relative min-h-[386px] sm:min-h-[436px] flex-1 overflow-hidden bg-[#0A1624]">
+          <div class="stage-viewport relative flex-1 overflow-hidden bg-[#0A1624]">
             <canvas id="sceneCanvas" class="absolute inset-0 w-full h-full block"></canvas>
             <video id="sceneVideo" class="hidden absolute inset-0 w-full h-full object-cover" autoplay muted loop playsinline></video>
 
@@ -169,18 +181,18 @@
         </section>
 
         <!-- Right: Battery 80 Meter + Savings + Next Reward -->
-        <div class="lg:col-span-5 flex flex-col gap-5">
+        <div class="lg:col-span-5 flex flex-col gap-4 sm:gap-5">
           <!-- The 80 Meter Card -->
-          <section id="batteryCard" class="e-card p-5">
-            <div class="flex items-start justify-between gap-3">
-              <div>
+          <section id="batteryCard" class="e-card p-4 sm:p-5">
+            <div class="flex items-start justify-between gap-2.5">
+              <div class="min-w-0">
                 <p class="text-xs font-bold uppercase tracking-wider text-muted" data-i18n="Battery">Battery</p>
-                <div class="flex items-baseline gap-2.5 mt-1">
-                  <span id="battPct" class="num-pixel text-4xl text-ink leading-none">68%</span>
-                  <span id="battStatusTitle" class="text-base font-bold text-pine leading-tight">Healthy zone</span>
+                <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5 mt-1">
+                  <span id="battPct" class="num-pixel text-3xl sm:text-4xl text-ink leading-none">68%</span>
+                  <span id="battStatusTitle" class="text-sm sm:text-base font-bold text-pine leading-tight">Healthy zone</span>
                 </div>
               </div>
-              <button id="updateBattBtn" type="button" class="px-3.5 h-10 rounded-xl bg-subtle border border-hairline text-xs font-bold text-ink hover:border-[var(--pine)] transition whitespace-nowrap" data-i18n="Update">Update</button>
+              <button id="updateBattBtn" type="button" class="px-3 sm:px-3.5 h-9 sm:h-10 rounded-xl bg-subtle border border-hairline text-xs font-bold text-ink hover:border-[var(--pine)] transition whitespace-nowrap flex-shrink-0" data-i18n="Update">Update</button>
             </div>
 
             <div class="mt-2 flex items-center justify-between gap-2 text-xs">
@@ -189,8 +201,8 @@
             </div>
 
             <!-- 20-Block 80 Meter -->
-            <div id="eightyMeter" class="pm mt-4" aria-label="80 percent battery meter"></div>
-            <div class="mt-2.5 flex items-center justify-between text-[11px] font-semibold text-muted">
+            <div id="eightyMeter" class="pm mt-3 sm:mt-4" aria-label="80 percent battery meter"></div>
+            <div class="mt-2 flex items-center justify-between text-[11px] font-semibold text-muted">
               <span>0%</span>
               <span id="battSourceHint">Tap Update to match your device</span>
               <span>100%</span>
@@ -198,8 +210,8 @@
           </section>
 
           <!-- Your Savings Card -->
-          <section id="savingsCard" class="e-card p-5 flex-1 flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-2">
+          <section id="savingsCard" class="e-card p-4 sm:p-5 flex-1 flex flex-col justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
                 <h2 class="text-base font-bold text-ink whitespace-nowrap">Your savings</h2>
                 <button
@@ -216,21 +228,21 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-3 gap-3 mt-4">
-              <div class="e-subtle p-3.5">
-                <canvas data-px="leaf" width="32" height="32" class="pixel w-5 h-5"></canvas>
-                <p id="impactCo2" class="num text-lg font-extrabold text-ink mt-2 leading-tight">0.2 kg</p>
-                <p class="text-[11px] font-semibold text-muted mt-0.5" data-i18n="CO2 saved">CO2 saved</p>
+            <div class="grid grid-cols-3 gap-2 sm:gap-3 mt-4">
+              <div class="e-subtle p-2.5 sm:p-3.5 min-w-0">
+                <canvas data-px="leaf" width="32" height="32" class="pixel w-4 h-4 sm:w-5 sm:h-5"></canvas>
+                <p id="impactCo2" class="num text-base sm:text-lg font-extrabold text-ink mt-1.5 sm:mt-2 leading-tight truncate">0.2 kg</p>
+                <p class="text-[10.5px] sm:text-[11px] font-semibold text-muted mt-0.5 truncate" data-i18n="CO2 saved">CO2 saved</p>
               </div>
-              <div class="e-subtle p-3.5">
-                <canvas data-px="coin" width="32" height="32" class="pixel w-5 h-5"></canvas>
-                <p id="impactRm" class="num text-lg font-extrabold text-pine mt-2 leading-tight">RM 5.38</p>
-                <p class="text-[11px] font-semibold text-muted mt-0.5" data-i18n="Money saved">Money saved</p>
+              <div class="e-subtle p-2.5 sm:p-3.5 min-w-0">
+                <canvas data-px="coin" width="32" height="32" class="pixel w-4 h-4 sm:w-5 sm:h-5"></canvas>
+                <p id="impactRm" class="num text-base sm:text-lg font-extrabold text-pine mt-1.5 sm:mt-2 leading-tight truncate">RM 5.38</p>
+                <p class="text-[10.5px] sm:text-[11px] font-semibold text-muted mt-0.5 truncate" data-i18n="Money saved">Money saved</p>
               </div>
-              <div class="e-subtle p-3.5">
-                <canvas data-px="kopi" width="32" height="32" class="pixel w-5 h-5"></canvas>
-                <p id="impactTreats" class="num text-lg font-extrabold text-persimmon mt-2 leading-tight">1.5</p>
-                <p class="text-[11px] font-semibold text-muted mt-0.5" data-i18n="Treats worth">Treats worth</p>
+              <div class="e-subtle p-2.5 sm:p-3.5 min-w-0">
+                <canvas data-px="kopi" width="32" height="32" class="pixel w-4 h-4 sm:w-5 sm:h-5"></canvas>
+                <p id="impactTreats" class="num text-base sm:text-lg font-extrabold text-persimmon mt-1.5 sm:mt-2 leading-tight truncate">1.5</p>
+                <p class="text-[10.5px] sm:text-[11px] font-semibold text-muted mt-0.5 truncate" data-i18n="Treats worth">Treats worth</p>
               </div>
             </div>
 
@@ -422,25 +434,25 @@
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
         <!-- Appearance & Language -->
-        <section class="e-card p-5 space-y-5">
-          <div class="flex items-center justify-between gap-3">
-            <div>
+        <section class="e-card p-4 sm:p-5 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div class="min-w-0">
               <h2 class="text-base font-bold text-ink" data-i18n="Appearance">Appearance</h2>
               <p class="text-xs text-secondary mt-0.5">Choose light, dark, or match your system.</p>
             </div>
-            <div class="e-seg">
+            <div class="e-seg flex-shrink-0">
               <button id="thAuto" type="button" class="e-seg-btn is-active" data-i18n="Auto">Auto</button>
               <button id="thLight" type="button" class="e-seg-btn" data-i18n="Light">Light</button>
               <button id="thDark" type="button" class="e-seg-btn" data-i18n="Dark">Dark</button>
             </div>
           </div>
 
-          <div class="pt-4 border-t border-hairline flex items-center justify-between gap-3">
-            <div>
+          <div class="pt-4 border-t border-hairline flex flex-wrap items-center justify-between gap-2.5">
+            <div class="min-w-0">
               <h2 class="text-base font-bold text-ink" data-i18n="Language">Language</h2>
               <p class="text-xs text-secondary mt-0.5">English or Bahasa Malaysia.</p>
             </div>
-            <div class="e-seg">
+            <div class="e-seg flex-shrink-0">
               <button id="langEn" type="button" class="e-seg-btn is-active">English</button>
               <button id="langMs" type="button" class="e-seg-btn">BM</button>
             </div>
@@ -517,7 +529,7 @@
             <label class="switch"><input id="optTab" type="checkbox" checked /><span></span></label>
           </div>
 
-          <div class="pt-3 border-t border-hairline flex items-center justify-between gap-3">
+          <div class="pt-3 border-t border-hairline flex flex-wrap items-center justify-between gap-2.5">
             <div class="min-w-0">
               <p class="text-sm font-bold text-ink">TNB RP4 tariff tier</p>
               <p class="text-xs text-secondary">Malaysia domestic rate (eff. Jul 2025)</p>
@@ -625,6 +637,6 @@
   <!-- Confetti Layer -->
   <div id="confetti" class="fixed inset-0 pointer-events-none z-[300] overflow-hidden"></div>
 
-  <script type="module" src="/js/app.js"></script>
+  <script type="module" src="/js/app.js?v=10"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-const VERSION = 'eighty-v9';
+const VERSION = 'eighty-v10';
 const SHELL = [
   '/',
   '/index.html',
@@ -23,30 +23,48 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
   );
 });
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
-  if (req.headers.has('range') || req.destination === 'video' || req.destination === 'audio') return; // let media stream normally
+  if (req.headers.has('range') || req.destination === 'video' || req.destination === 'audio') return;
   const url = new URL(req.url);
+  const isSameOrigin = url.origin === self.location.origin;
 
-  // Pages: network first, cached copy when offline. ignoreSearch keeps ?batt=... links working offline.
+  // Pages: network first, cached copy when offline.
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req).then((res) => {
-        const copy = res.clone();
-        caches.open(VERSION).then((c) => c.put(req, copy));
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(VERSION).then((c) => c.put(req, copy));
+        }
         return res;
-      }).catch(() => caches.match(req, { ignoreSearch: true }).then((m) => m || caches.match('/index.html')))
+      }).catch(() => caches.match(req, { ignoreSearch: true }).then((m) => m || caches.match('/index.html'))),
     );
     return;
   }
 
-  // Everything else (own files, Tailwind, fonts, images): serve cached, refresh in the background.
+  // Same-origin app code/styles/manifest: network first so HTML and JS never go out of sync!
+  if (isSameOrigin && (url.pathname.startsWith('/js/') || url.pathname.startsWith('/styles/') || url.pathname.endsWith('.webmanifest'))) {
+    e.respondWith(
+      fetch(req).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(VERSION).then((c) => c.put(req, copy));
+        }
+        return res;
+      }).catch(() => caches.match(req, { ignoreSearch: true })),
+    );
+    return;
+  }
+
+  // Static images & external fonts/CDN: stale-while-revalidate.
   if (url.protocol.startsWith('http')) {
     e.respondWith(
       caches.match(req).then((cached) => {
@@ -58,7 +76,7 @@ self.addEventListener('fetch', (e) => {
           return res;
         }).catch(() => cached);
         return cached || net;
-      })
+      }),
     );
   }
 });
@@ -76,6 +94,6 @@ self.addEventListener('notificationclick', (e) => {
         }
       }
       return self.clients.openWindow(target);
-    })
+    }),
   );
 });
