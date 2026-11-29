@@ -1,4 +1,9 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "cleanUrls": true,
   "headers": [
     {
       "source": "/sw.js",
@@ -34,6 +39,5 @@
       "destination": "/",
       "permanent": true
     }
-  ],
-  "cleanUrls": true
+  ]
 }

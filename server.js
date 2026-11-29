@@ -27,6 +27,8 @@ export function createApp(rootDir = __dirname) {
     if (
       BLOCKED_FILES.has(cleanPath) ||
       cleanPath.startsWith('/node_modules') ||
+      cleanPath.startsWith('/scripts') ||
+      cleanPath.startsWith('/dist') ||
       cleanPath.startsWith('/.')
     ) {
       return res.status(404).send('Not found');
@@ -78,14 +80,17 @@ export function createApp(rootDir = __dirname) {
   return app;
 }
 
+const app = createApp();
+
 const isMain =
   process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 
 if (isMain) {
   const PORT = Number(process.env.PORT) || 3000;
   const HOST = '0.0.0.0';
-  const app = createApp();
   app.listen(PORT, HOST, () => {
     console.log(`Eighty static server running at http://${HOST}:${PORT}`);
   });
 }
+
+export default app;
