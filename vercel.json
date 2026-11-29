@@ -23,5 +23,17 @@
       ]
     }
   ],
+  "redirects": [
+    {
+      "source": "/wattpet",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/wattpet.html",
+      "destination": "/",
+      "permanent": true
+    }
+  ],
   "cleanUrls": true
 }

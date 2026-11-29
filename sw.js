@@ -1,5 +1,21 @@
-const VERSION = 'eighty-v6';
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
+const VERSION = 'eighty-v8';
+const SHELL = [
+  '/',
+  '/index.html',
+  '/partner.html',
+  '/manifest.webmanifest',
+  '/styles/eighty.css',
+  '/js/core.js',
+  '/js/pixels.js',
+  '/js/scenery.js',
+  '/js/audio.js',
+  '/js/pets.js',
+  '/js/devices.js',
+  '/js/qrcode.js',
+  '/js/app.js',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
