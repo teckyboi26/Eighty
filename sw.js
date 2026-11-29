@@ -1,4 +1,4 @@
-const VERSION = 'eighty-v8';
+const VERSION = 'eighty-v9';
 const SHELL = [
   '/',
   '/index.html',

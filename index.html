@@ -369,6 +369,30 @@
         <p class="text-sm text-secondary mt-1">Customize your companion, scenery, Malaysia TNB tariff, and reminders.</p>
       </div>
 
+      <!-- Install Eighty App (PWA) -->
+      <section id="installAppCard" class="e-card p-5 bg-mint border-[var(--pine)]/25">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-start gap-3.5 min-w-0">
+            <div class="w-11 h-11 rounded-2xl bg-surface border border-hairline flex items-center justify-center flex-shrink-0">
+              <canvas data-px="phone" width="32" height="32" class="pixel w-6 h-6"></canvas>
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-bold uppercase tracking-wider text-pine" data-i18n="Install app">Install app</p>
+              <h2 class="text-base font-bold text-ink mt-0.5" data-i18n="Add Eighty to your home screen">Add Eighty to your home screen</h2>
+              <p id="installAppDesc" class="text-xs text-secondary mt-1 leading-relaxed">
+                Launch full-screen like a native app with offline access and instant battery check-ins.
+              </p>
+            </div>
+          </div>
+          <div class="sm:w-48 flex-shrink-0">
+            <button id="installAppBtn" type="button" class="btn-primary">
+              <canvas data-px="download" width="32" height="32" class="pixel w-4 h-4 brightness-0 invert"></canvas>
+              <span id="installAppBtnLabel" data-i18n="Install Eighty">Install Eighty</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
       <!-- Support Eighty — Buy Me a Coffee (Prominent indie creator card) -->
       <section class="e-card p-6 bg-warm border-[var(--persimmon)]/30">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
